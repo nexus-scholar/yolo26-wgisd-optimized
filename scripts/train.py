@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import random
 import time
@@ -12,6 +13,13 @@ from pathlib import Path
 import numpy as np
 import torch
 from ultralytics import YOLO, settings
+
+# Colab/Jupyter kernels often export MPLBACKEND=module://matplotlib_inline.backend_inline.
+# In standalone script processes this backend may be unavailable in the venv, so force Agg.
+if os.environ.get("MPLBACKEND", "").startswith("module://matplotlib_inline"):
+    os.environ["MPLBACKEND"] = "Agg"
+else:
+    os.environ.setdefault("MPLBACKEND", "Agg")
 
 
 def set_seed(seed: int) -> None:
