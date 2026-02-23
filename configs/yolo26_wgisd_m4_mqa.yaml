@@ -1,0 +1,44 @@
+# WGISD ablation M4: M3 + MobileMQA global context
+
+nc: 1
+end2end: True
+reg_max: 1
+scales:
+  # [depth, width, max_channels]
+  n: [0.50, 0.25, 1024]
+
+backbone:
+  # [from, repeats, module, args]
+  - [-1, 1, Conv, [64, 3, 2]] # 0-P1/2
+  - [-1, 1, Conv, [128, 3, 2]] # 1-P2/4
+  - [-1, 1, UIB, [256, 4, True, True, 3, 3, 1]] # 2
+  - [-1, 1, Conv, [256, 3, 2]] # 3-P3/8
+  - [-1, 1, UIB, [512, 4, True, True, 3, 3, 1]] # 4
+  - [-1, 1, Conv, [512, 3, 2]] # 5-P4/16
+  - [-1, 1, UIB, [512, 4, True, True, 3, 3, 1]] # 6
+  - [-1, 1, Conv, [1024, 3, 1]] # 7-P4/16
+  - [-1, 1, UIB, [1024, 4, True, True, 3, 3, 1]] # 8
+  - [-1, 1, SPPF, [1024, 5, 3, True]] # 9
+  - [-1, 2, C2PSA, [1024]] # 10
+  - [-1, 1, MobileMQA, [1024, 4]] # 11
+
+head:
+  # Descending path with CARAFE
+  - [-1, 1, CARAFE, [512, 5, 2]] # 12 up to P3
+  - [[-1, 4], 1, Concat, [1]] # 13 cat P3
+  - [-1, 1, UIB, [512, 4, True, True, 3, 3, 1]] # 14
+
+  - [-1, 1, CARAFE, [256, 5, 2]] # 15 up to P2
+  - [[-1, 2], 1, Concat, [1]] # 16 cat P2
+  - [-1, 1, UIB, [256, 4, True, True, 3, 3, 1]] # 17 (P2/4)
+
+  # Ascending path
+  - [-1, 1, Conv, [256, 3, 2]] # 18
+  - [[-1, 14], 1, Concat, [1]] # 19 cat head P3
+  - [-1, 1, UIB, [512, 4, True, True, 3, 3, 1]] # 20 (P3/8)
+
+  - [-1, 1, Conv, [512, 3, 2]] # 21
+  - [[-1, 11], 1, Concat, [1]] # 22 cat head P4
+  - [-1, 1, UIB, [1024, 4, True, True, 3, 3, 1]] # 23 (P4/16)
+
+  - [[17, 20, 23], 1, Detect, [nc]] # Detect(P2, P3, P4)

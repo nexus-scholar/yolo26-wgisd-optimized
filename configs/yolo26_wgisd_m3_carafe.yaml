@@ -1,0 +1,43 @@
+# WGISD ablation M3: M2 + CARAFE upsampling
+
+nc: 1
+end2end: True
+reg_max: 1
+scales:
+  # [depth, width, max_channels]
+  n: [0.50, 0.25, 1024]
+
+backbone:
+  # [from, repeats, module, args]
+  - [-1, 1, Conv, [64, 3, 2]] # 0-P1/2
+  - [-1, 1, Conv, [128, 3, 2]] # 1-P2/4
+  - [-1, 1, UIB, [256, 4, True, True, 3, 3, 1]] # 2
+  - [-1, 1, Conv, [256, 3, 2]] # 3-P3/8
+  - [-1, 1, UIB, [512, 4, True, True, 3, 3, 1]] # 4
+  - [-1, 1, Conv, [512, 3, 2]] # 5-P4/16
+  - [-1, 1, UIB, [512, 4, True, True, 3, 3, 1]] # 6
+  - [-1, 1, Conv, [1024, 3, 1]] # 7-P4/16
+  - [-1, 1, UIB, [1024, 4, True, True, 3, 3, 1]] # 8
+  - [-1, 1, SPPF, [1024, 5, 3, True]] # 9
+  - [-1, 2, C2PSA, [1024]] # 10
+
+head:
+  # Descending path with CARAFE
+  - [-1, 1, CARAFE, [512, 5, 2]] # 11 up to P3
+  - [[-1, 4], 1, Concat, [1]] # 12 cat P3
+  - [-1, 1, UIB, [512, 4, True, True, 3, 3, 1]] # 13
+
+  - [-1, 1, CARAFE, [256, 5, 2]] # 14 up to P2
+  - [[-1, 2], 1, Concat, [1]] # 15 cat P2
+  - [-1, 1, UIB, [256, 4, True, True, 3, 3, 1]] # 16 (P2/4)
+
+  # Ascending path
+  - [-1, 1, Conv, [256, 3, 2]] # 17
+  - [[-1, 13], 1, Concat, [1]] # 18 cat head P3
+  - [-1, 1, UIB, [512, 4, True, True, 3, 3, 1]] # 19 (P3/8)
+
+  - [-1, 1, Conv, [512, 3, 2]] # 20
+  - [[-1, 10], 1, Concat, [1]] # 21 cat head P4
+  - [-1, 1, UIB, [1024, 4, True, True, 3, 3, 1]] # 22 (P4/16)
+
+  - [[16, 19, 22], 1, Detect, [nc]] # Detect(P2, P3, P4)

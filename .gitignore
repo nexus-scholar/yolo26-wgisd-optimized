@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE / editor
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build metadata
+*.egg-info/
+
+# Model/checkpoint/export artifacts
+*.pt
+*.pth
+*.onnx
+*.engine
+*.torchscript
+
+# Ultralytics and experiment outputs
+runs/
+results/**
+!results/.gitkeep
+reports/**
+!reports/.gitkeep
+
+# Caches and temp files
+*.cache
+*.bak
+*.tmp
